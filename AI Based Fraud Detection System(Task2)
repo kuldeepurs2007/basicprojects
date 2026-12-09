@@ -1,0 +1,271 @@
+#include <iostream>
+#include <vector>
+#include <random>
+#include <chrono>
+#include <iomanip>
+#include <fstream>
+
+using namespace std;
+using namespace chrono;
+
+// ---------------------------------------------------------
+// Bubble Sort
+// ---------------------------------------------------------
+void bubbleSort(vector<double>& data)
+{
+    int n = static_cast<int>(data.size());
+
+    for (int i = 0; i < n - 1; i++)
+    {
+        bool swapped = false;
+
+        for (int j = 0; j < n - i - 1; j++)
+        {
+            if (data[j] > data[j + 1])
+            {
+                swap(data[j], data[j + 1]);
+                swapped = true;
+            }
+        }
+
+        // If no swapping occurred, array is already sorted
+        if (!swapped)
+        {
+            break;
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// Selection Sort
+// ---------------------------------------------------------
+void selectionSort(vector<double>& data)
+{
+    int n = static_cast<int>(data.size());
+
+    for (int i = 0; i < n - 1; i++)
+    {
+        int minimumIndex = i;
+
+        for (int j = i + 1; j < n; j++)
+        {
+            if (data[j] < data[minimumIndex])
+            {
+                minimumIndex = j;
+            }
+        }
+
+        if (minimumIndex != i)
+        {
+            swap(data[i], data[minimumIndex]);
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// Insertion Sort
+// ---------------------------------------------------------
+void insertionSort(vector<double>& data)
+{
+    int n = static_cast<int>(data.size());
+
+    for (int i = 1; i < n; i++)
+    {
+        double key = data[i];
+
+        int j = i - 1;
+
+        while (j >= 0 && data[j] > key)
+        {
+            data[j + 1] = data[j];
+            j--;
+        }
+
+        data[j + 1] = key;
+    }
+}
+
+// ---------------------------------------------------------
+// Generate random transaction amounts
+// ---------------------------------------------------------
+vector<double> generateTransactionAmounts(int n)
+{
+    vector<double> data;
+    data.reserve(n);
+
+    random_device rd;
+    mt19937 generator(rd());
+
+    // Transaction amount range: ₹100 to ₹100000
+    uniform_real_distribution<double> distribution(100.0, 100000.0);
+
+    for (int i = 0; i < n; i++)
+    {
+        double amount = distribution(generator);
+
+        // Round to 2 decimal places
+        amount = static_cast<int>(amount * 100.0) / 100.0;
+
+        data.push_back(amount);
+    }
+
+    return data;
+}
+
+// ---------------------------------------------------------
+// Check whether vector is sorted
+// ---------------------------------------------------------
+bool isSorted(const vector<double>& data)
+{
+    for (size_t i = 1; i < data.size(); i++)
+    {
+        if (data[i - 1] > data[i])
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// ---------------------------------------------------------
+// Main
+// ---------------------------------------------------------
+int main()
+{
+    cout << "===============================================\n";
+    cout << " TASK 2 - FRAUD TRANSACTION SORTING CHALLENGE\n";
+    cout << " Bubble vs Selection vs Insertion Sort\n";
+    cout << "===============================================\n\n";
+
+    vector<int> datasetSizes = {
+        100,
+        500,
+        1000
+    };
+
+    // CSV file
+    ofstream csvFile("sorting_results.csv");
+
+    if (!csvFile)
+    {
+        cerr << "Error: Could not create sorting_results.csv\n";
+        return 1;
+    }
+
+    csvFile << "DatasetSize,"
+            << "BubbleSortMicroseconds,"
+            << "SelectionSortMicroseconds,"
+            << "InsertionSortMicroseconds\n";
+
+    cout << left
+         << setw(12) << "Dataset"
+         << setw(25) << "Bubble Sort"
+         << setw(25) << "Selection Sort"
+         << setw(25) << "Insertion Sort"
+         << "\n";
+
+    cout << string(87, '-') << "\n";
+
+    for (int size : datasetSizes)
+    {
+        // Generate original random transaction data
+        vector<double> originalData =
+            generateTransactionAmounts(size);
+
+        // Create copies
+        vector<double> bubbleData = originalData;
+        vector<double> selectionData = originalData;
+        vector<double> insertionData = originalData;
+
+        // -------------------------------------------------
+        // Bubble Sort
+        // -------------------------------------------------
+        auto bubbleStart = high_resolution_clock::now();
+
+        bubbleSort(bubbleData);
+
+        auto bubbleEnd = high_resolution_clock::now();
+
+        double bubbleTime =
+            duration<double, micro>(
+                bubbleEnd - bubbleStart).count();
+
+        // -------------------------------------------------
+        // Selection Sort
+        // -------------------------------------------------
+        auto selectionStart = high_resolution_clock::now();
+
+        selectionSort(selectionData);
+
+        auto selectionEnd = high_resolution_clock::now();
+
+        double selectionTime =
+            duration<double, micro>(
+                selectionEnd - selectionStart).count();
+
+        // -------------------------------------------------
+        // Insertion Sort
+        // -------------------------------------------------
+        auto insertionStart = high_resolution_clock::now();
+
+        insertionSort(insertionData);
+
+        auto insertionEnd = high_resolution_clock::now();
+
+        double insertionTime =
+            duration<double, micro>(
+                insertionEnd - insertionStart).count();
+
+        // -------------------------------------------------
+        // Verify sorting
+        // -------------------------------------------------
+        if (!isSorted(bubbleData) ||
+            !isSorted(selectionData) ||
+            !isSorted(insertionData))
+        {
+            cerr << "Error: Sorting verification failed.\n";
+            csvFile.close();
+            return 1;
+        }
+
+        // Display results
+        cout << left
+             << setw(12) << size
+             << setw(25) << fixed << setprecision(3)
+             << bubbleTime
+             << setw(25)
+             << selectionTime
+             << setw(25)
+             << insertionTime
+             << "\n";
+
+        // Save results
+        csvFile << size << ","
+                << bubbleTime << ","
+                << selectionTime << ","
+                << insertionTime << "\n";
+    }
+
+    csvFile.close();
+
+    // ---------------------------------------------------------
+    // Display sample transaction amounts
+    // ---------------------------------------------------------
+    cout << "\nExample of generated transaction amounts:\n";
+
+    vector<double> sample =
+        generateTransactionAmounts(10);
+
+    for (double amount : sample)
+    {
+        cout << "₹" << fixed << setprecision(2)
+             << amount << " ";
+    }
+
+    cout << "\n";
+
+    cout << "\n========== TASK 2 COMPLETED ==========\n";
+
+    return 0;
+}
