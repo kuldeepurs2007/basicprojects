@@ -1,0 +1,261 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <random>
+#include <chrono>
+#include <iomanip>
+#include <fstream>
+
+using namespace std;
+using namespace chrono;
+
+// Structure to store search result
+struct SearchResult
+{
+    int datasetSize;
+    long long linearComparisons;
+    long long binaryComparisons;
+    double linearTime;
+    double binaryTime;
+    bool linearFound;
+    bool binaryFound;
+};
+
+// ---------------------------------------------------------
+// Linear Search
+// ---------------------------------------------------------
+int linearSearch(const vector<int>& data, int target, long long& comparisons)
+{
+    comparisons = 0;
+
+    for (int i = 0; i < static_cast<int>(data.size()); i++)
+    {
+        comparisons++;
+
+        if (data[i] == target)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// ---------------------------------------------------------
+// Binary Search
+// Data MUST be sorted
+// ---------------------------------------------------------
+int binarySearchCustom(const vector<int>& data,
+                       int target,
+                       long long& comparisons)
+{
+    comparisons = 0;
+
+    int low = 0;
+    int high = static_cast<int>(data.size()) - 1;
+
+    while (low <= high)
+    {
+        int mid = low + (high - low) / 2;
+
+        comparisons++;
+
+        if (data[mid] == target)
+        {
+            return mid;
+        }
+        else if (data[mid] < target)
+        {
+            low = mid + 1;
+        }
+        else
+        {
+            high = mid - 1;
+        }
+    }
+
+    return -1;
+}
+
+// ---------------------------------------------------------
+// Generate unique transaction IDs
+// ---------------------------------------------------------
+vector<int> generateTransactionIDs(int n)
+{
+    vector<int> data;
+    data.reserve(n);
+
+    // Generate IDs from 1000000 onwards
+    for (int i = 0; i < n; i++)
+    {
+        data.push_back(1000000 + i);
+    }
+
+    // Shuffle them so Linear Search works on unsorted data
+    random_device rd;
+    mt19937 generator(rd());
+
+    shuffle(data.begin(), data.end(), generator);
+
+    return data;
+}
+
+// ---------------------------------------------------------
+// Main
+// ---------------------------------------------------------
+int main()
+{
+    cout << "===============================================\n";
+    cout << " TASK 1 - TRANSACTION SEARCH INVESTIGATION\n";
+    cout << " Linear Search vs Binary Search\n";
+    cout << "===============================================\n\n";
+
+    vector<int> datasetSizes = {
+        100,
+        1000,
+        10000,
+        50000
+    };
+
+    vector<SearchResult> results;
+
+    // CSV file
+    ofstream csvFile("search_results.csv");
+
+    if (!csvFile)
+    {
+        cerr << "Error: Could not create search_results.csv\n";
+        return 1;
+    }
+
+    csvFile << "DatasetSize,"
+            << "LinearComparisons,"
+            << "BinaryComparisons,"
+            << "LinearTimeMicroseconds,"
+            << "BinaryTimeMicroseconds\n";
+
+    for (int size : datasetSizes)
+    {
+        cout << "Processing dataset size: " << size << "\n";
+
+        // Generate unsorted transaction IDs
+        vector<int> data = generateTransactionIDs(size);
+
+        // Select an existing transaction as target
+        int target = data[size / 2];
+
+        // -------------------------------------------------
+        // Linear Search
+        // -------------------------------------------------
+        long long linearComparisons = 0;
+
+        auto linearStart = high_resolution_clock::now();
+
+        int linearResult =
+            linearSearch(data, target, linearComparisons);
+
+        auto linearEnd = high_resolution_clock::now();
+
+        double linearTime =
+            duration<double, micro>(linearEnd - linearStart).count();
+
+        // -------------------------------------------------
+        // Prepare sorted data for Binary Search
+        // -------------------------------------------------
+        vector<int> sortedData = data;
+
+        sort(sortedData.begin(), sortedData.end());
+
+        // -------------------------------------------------
+        // Binary Search
+        // -------------------------------------------------
+        long long binaryComparisons = 0;
+
+        auto binaryStart = high_resolution_clock::now();
+
+        int binaryResult =
+            binarySearchCustom(sortedData,
+                               target,
+                               binaryComparisons);
+
+        auto binaryEnd = high_resolution_clock::now();
+
+        double binaryTime =
+            duration<double, micro>(binaryEnd - binaryStart).count();
+
+        // Store results
+        SearchResult result;
+
+        result.datasetSize = size;
+        result.linearComparisons = linearComparisons;
+        result.binaryComparisons = binaryComparisons;
+        result.linearTime = linearTime;
+        result.binaryTime = binaryTime;
+        result.linearFound = (linearResult != -1);
+        result.binaryFound = (binaryResult != -1);
+
+        results.push_back(result);
+
+        // Console output
+        cout << "  Target ID              : " << target << "\n";
+        cout << "  Linear Search          : "
+             << (linearResult != -1 ? "Found" : "Not Found") << "\n";
+        cout << "  Linear Comparisons     : "
+             << linearComparisons << "\n";
+        cout << "  Linear Time            : "
+             << fixed << setprecision(3)
+             << linearTime << " microseconds\n";
+
+        cout << "  Binary Search          : "
+             << (binaryResult != -1 ? "Found" : "Not Found") << "\n";
+        cout << "  Binary Comparisons     : "
+             << binaryComparisons << "\n";
+        cout << "  Binary Time            : "
+             << fixed << setprecision(3)
+             << binaryTime << " microseconds\n";
+
+        cout << "-----------------------------------------------\n";
+
+        // Write CSV
+        csvFile << size << ","
+                << linearComparisons << ","
+                << binaryComparisons << ","
+                << linearTime << ","
+                << binaryTime << "\n";
+    }
+
+    csvFile.close();
+
+    // ---------------------------------------------------------
+    // Final Table
+    // ---------------------------------------------------------
+    cout << "\n\n";
+    cout << "================ FINAL RESULTS ================\n";
+
+    cout << left
+         << setw(12) << "Dataset"
+         << setw(20) << "Linear Comp."
+         << setw(20) << "Binary Comp."
+         << setw(20) << "Linear Time"
+         << setw(20) << "Binary Time"
+         << "\n";
+
+    cout << string(92, '-') << "\n";
+
+    for (const auto& r : results)
+    {
+        cout << left
+             << setw(12) << r.datasetSize
+             << setw(20) << r.linearComparisons
+             << setw(20) << r.binaryComparisons
+             << setw(20) << fixed << setprecision(3) << r.linearTime
+             << setw(20) << fixed << setprecision(3) << r.binaryTime
+             << "\n";
+    }
+
+    
+    cout << "\n========== TASK 1 COMPLETED ==========\n";
+
+    return 0;
+}
+
