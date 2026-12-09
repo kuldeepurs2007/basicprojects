@@ -1,0 +1,80 @@
+#include<iostream>
+#include<string>
+#include<vector>
+#include<algorithm>
+using namespace std;
+
+class Studentinfo
+{
+    public:
+        string usn;
+        string name;
+        int semester;
+        string dept;
+        float cgpa;
+};
+
+class StudentManagementSysetem
+{
+    private:
+        vector<Studentinfo>records;
+
+    public:
+        void insertStudent(string usn, string name, int sem, string dept, float cgpa){
+            records.push_back({usn, name, sem, dept, cgpa});
+            cout<<"Records inserted successfully"<<endl;
+
+        }
+
+        void deleteStudent(string usn){
+            auto it = remove_if(records.begin(),records.end(),[&](const Studentinfo& s){
+                return s.usn == usn;
+            });
+            if(it!=records.end()){
+                records.erase(it,records.end());
+                cout<<"Record deleted successfully"<<endl;
+            }
+                else{
+                    cout<<"Record not found"<<endl;
+                }
+            }
+        
+        void displayAll() {
+                cout << "\nUSN\t\tName\tSem\tDept\tCGPA\n";
+
+                cout << "--------------------------------------------\n";
+                for (const auto& s : records) {
+                    cout << s.usn << "\t" << s.name << "\t" << s.semester << "\t" << s.dept << "\t" << s.cgpa <<
+                    "\n";
+                        }
+                    }
+};
+
+int main() {
+    StudentManagementSysetem sms;
+    int n;
+
+    sms.insertStudent("1NIE21CS001", "Alice", 4, "CSE", 9.2);
+    sms.insertStudent("1NIE21CS002", "Bob", 4, "CSE", 8.5);
+    sms.insertStudent("1NIE21CS003", "Charlie", 4, "ECE", 9.6);
+    sms.insertStudent("1NIE21CS004", "Delta", 4, "ECE", 8.5);
+    sms.insertStudent("1NIE21CS005", "Bravo", 4, "ECE", 9.1);
+
+
+    sms.displayAll();
+
+    cout << "Enter the number of entries you want to delete: "; // Fixed 'count' -> 'cout'
+    cin >> n;
+
+    string usn;
+    for (int j = 0; j < n; j++) {
+        cout << "Enter the usn of person " << j + 1 << ": "; // Fixed 'i' -> 'j + 1'
+        cin >> usn;
+        sms.deleteStudent(usn); // Removed broken while-loop and quotes around usn
+    }
+
+    cout << "\nAfter updating the system:" << endl;
+    sms.displayAll();
+
+    return 0;
+}
