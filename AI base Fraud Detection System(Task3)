@@ -1,0 +1,623 @@
+#include <iostream>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+// =========================================================
+// TRANSACTION STRUCTURE
+// =========================================================
+
+struct Transaction
+{
+    int id;
+    double amount;
+    double riskScore;
+    string status;
+};
+
+// =========================================================
+// QUEUE IMPLEMENTATION
+// FIFO - First In First Out
+// =========================================================
+
+class TransactionQueue
+{
+private:
+
+    struct QueueNode
+    {
+        Transaction data;
+        QueueNode* next;
+
+        QueueNode(Transaction transaction)
+        {
+            data = transaction;
+            next = nullptr;
+        }
+    };
+
+    QueueNode* front;
+    QueueNode* rear;
+
+public:
+
+    TransactionQueue()
+    {
+        front = nullptr;
+        rear = nullptr;
+    }
+
+    ~TransactionQueue()
+    {
+        Transaction dummy;
+        while (!isEmpty())
+        {
+            dequeue(dummy);
+        }
+    }
+
+    bool isEmpty()
+    {
+        return front == nullptr;
+    }
+
+    void enqueue(Transaction transaction)
+    {
+        QueueNode* newNode = new QueueNode(transaction);
+
+        if (rear == nullptr)
+        {
+            front = rear = newNode;
+            return;
+        }
+
+        rear->next = newNode;
+        rear = newNode;
+    }
+
+    bool dequeue(Transaction& transaction)
+    {
+        if (isEmpty())
+        {
+            return false;
+        }
+
+        QueueNode* temp = front;
+
+        transaction = temp->data;
+
+        front = front->next;
+
+        if (front == nullptr)
+        {
+            rear = nullptr;
+        }
+
+        delete temp;
+
+        return true;
+    }
+
+    void display()
+    {
+        if (isEmpty())
+        {
+            cout << "Queue is empty.\n";
+            return;
+        }
+
+        QueueNode* current = front;
+
+        cout << "\nTransaction Queue:\n";
+
+        while (current != nullptr)
+        {
+            cout << "T" << current->data.id
+                 << " | Amount: $"
+                 << fixed << setprecision(2)
+                 << current->data.amount
+                 << " | Risk: "
+                 << current->data.riskScore
+                 << "\n";
+
+            current = current->next;
+        }
+    }
+};
+
+// =========================================================
+// LINKED LIST IMPLEMENTATION
+// Dynamic Transaction Records
+// =========================================================
+
+class TransactionLinkedList
+{
+private:
+
+    struct Node
+    {
+        Transaction data;
+        Node* next;
+
+        Node(Transaction transaction)
+        {
+            data = transaction;
+            next = nullptr;
+        }
+    };
+
+    Node* head;
+
+public:
+
+    TransactionLinkedList()
+    {
+        head = nullptr;
+    }
+
+    ~TransactionLinkedList()
+    {
+        clear();
+    }
+
+    // Insert transaction
+    void insert(Transaction transaction)
+    {
+        Node* newNode = new Node(transaction);
+
+        if (head == nullptr)
+        {
+            head = newNode;
+            return;
+        }
+
+        Node* current = head;
+
+        while (current->next != nullptr)
+        {
+            current = current->next;
+        }
+
+        current->next = newNode;
+    }
+
+    // Search transaction
+    Node* search(int transactionID)
+    {
+        Node* current = head;
+
+        while (current != nullptr)
+        {
+            if (current->data.id == transactionID)
+            {
+                return current;
+            }
+
+            current = current->next;
+        }
+
+        return nullptr;
+    }
+
+    // Delete transaction
+    bool remove(int transactionID)
+    {
+        if (head == nullptr)
+        {
+            return false;
+        }
+
+        if (head->data.id == transactionID)
+        {
+            Node* temp = head;
+            head = head->next;
+            delete temp;
+            return true;
+        }
+
+        Node* current = head;
+
+        while (current->next != nullptr)
+        {
+            if (current->next->data.id == transactionID)
+            {
+                Node* temp = current->next;
+
+                current->next = temp->next;
+
+                delete temp;
+
+                return true;
+            }
+
+            current = current->next;
+        }
+
+        return false;
+    }
+
+    // Display list
+    void display()
+    {
+        if (head == nullptr)
+        {
+            cout << "Linked List is empty.\n";
+            return;
+        }
+
+        Node* current = head;
+
+        cout << "\nDynamic Transaction Records:\n";
+
+        while (current != nullptr)
+        {
+            cout << "T" << current->data.id
+                 << " | $"
+                 << fixed << setprecision(2)
+                 << current->data.amount
+                 << " | Risk: "
+                 << current->data.riskScore
+                 << " | Status: "
+                 << current->data.status
+                 << "\n";
+
+            current = current->next;
+        }
+    }
+
+    void clear()
+    {
+        Node* current = head;
+
+        while (current != nullptr)
+        {
+            Node* temp = current;
+
+            current = current->next;
+
+            delete temp;
+        }
+
+        head = nullptr;
+    }
+};
+
+// =========================================================
+// STACK IMPLEMENTATION
+// LIFO - Last In First Out
+// Used for Analyst Undo
+// =========================================================
+
+class ReviewStack
+{
+private:
+
+    struct StackNode
+    {
+        Transaction data;
+        StackNode* next;
+
+        StackNode(Transaction transaction)
+        {
+            data = transaction;
+            next = nullptr;
+        }
+    };
+
+    StackNode* top;
+
+public:
+
+    ReviewStack()
+    {
+        top = nullptr;
+    }
+
+    ~ReviewStack()
+    {
+        Transaction dummy;
+        while (!isEmpty())
+        {
+            pop(dummy);
+        }
+    }
+
+    bool isEmpty()
+    {
+        return top == nullptr;
+    }
+
+    // Push transaction review
+    void push(Transaction transaction)
+    {
+        StackNode* newNode = new StackNode(transaction);
+
+        newNode->next = top;
+
+        top = newNode;
+    }
+
+    // Pop latest review
+    bool pop(Transaction& transaction)
+    {
+        if (isEmpty())
+        {
+            return false;
+        }
+
+        StackNode* temp = top;
+
+        transaction = temp->data;
+
+        top = top->next;
+
+        delete temp;
+
+        return true;
+    }
+
+    void display()
+    {
+        if (isEmpty())
+        {
+            cout << "Review Stack is empty.\n";
+            return;
+        }
+
+        StackNode* current = top;
+
+        cout << "\nAnalyst Review Stack:\n";
+
+        while (current != nullptr)
+        {
+            cout << "T" << current->data.id
+                 << " | $"
+                 << fixed << setprecision(2)
+                 << current->data.amount
+                 << "\n";
+
+            current = current->next;
+        }
+    }
+};
+
+// =========================================================
+// LINEAR SEARCH ON ARRAY
+// =========================================================
+
+int linearSearch(Transaction data[],
+                 int size,
+                 int targetID)
+{
+    for (int i = 0; i < size; i++)
+    {
+        if (data[i].id == targetID)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+// =========================================================
+// BUBBLE SORT BY RISK SCORE
+// =========================================================
+
+void bubbleSortByRisk(Transaction data[],
+                      int size)
+{
+    for (int i = 0; i < size - 1; i++)
+    {
+        bool swapped = false;
+
+        for (int j = 0; j < size - i - 1; j++)
+        {
+            if (data[j].riskScore < data[j + 1].riskScore)
+            {
+                swap(data[j], data[j + 1]);
+
+                swapped = true;
+            }
+        }
+
+        if (!swapped)
+        {
+            break;
+        }
+    }
+}
+
+// =========================================================
+// DISPLAY TRANSACTION
+// =========================================================
+
+void displayTransaction(const Transaction& transaction)
+{
+    cout << "Transaction ID : T"
+         << transaction.id << "\n";
+
+    cout << "Amount         : $"
+         << fixed << setprecision(2)
+         << transaction.amount << "\n";
+
+    cout << "Risk Score     : "
+         << transaction.riskScore << "\n";
+
+    cout << "Status         : "
+         << transaction.status << "\n";
+}
+
+// =========================================================
+// MAIN PIPELINE
+// =========================================================
+
+int main()
+{
+    cout << "====================================================\n";
+    cout << " AI-BASED FRAUD DETECTION DATA PROCESSING PIPELINE\n";
+    cout << "====================================================\n";
+
+    // -------------------------------------------------
+    // STEP 1: Create sample transactions
+    // -------------------------------------------------
+
+    Transaction transactions[6] =
+    {
+        {1001, 450.00, 15.0, "Normal"},
+        {1002, 12000.00, 72.0, "Flagged"},
+        {1003, 2300.00, 35.0, "Normal"},
+        {1004, 75000.00, 91.0, "Flagged"},
+        {1005, 980.00, 20.0, "Normal"},
+        {1006, 25000.00, 82.0, "Flagged"}
+    };
+
+    int transactionCount = 6;
+
+    // -------------------------------------------------
+    // STEP 2: Incoming Transactions -> Queue
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 1: INCOMING TRANSACTIONS\n";
+
+    TransactionQueue queue;
+
+    for (int i = 0; i < transactionCount; i++)
+    {
+        cout << "Received Transaction T"
+             << transactions[i].id << "\n";
+
+        queue.enqueue(transactions[i]);
+    }
+
+    queue.display();
+
+    // -------------------------------------------------
+    // STEP 3: Queue -> Preprocessing -> Linked List
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 2: PREPROCESSING\n";
+
+    TransactionLinkedList transactionRecords;
+
+    Transaction currentTransaction;
+
+    while (queue.dequeue(currentTransaction))
+    {
+        cout << "Processing T"
+             << currentTransaction.id << "\n";
+
+        transactionRecords.insert(currentTransaction);
+    }
+
+    transactionRecords.display();
+
+    // -------------------------------------------------
+    // STEP 4: Searching Transaction ID
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 3: TRANSACTION SEARCH\n";
+
+    int searchID = 1004;
+
+    int searchResult =
+        linearSearch(
+            transactions,
+            transactionCount,
+            searchID);
+
+    if (searchResult != -1)
+    {
+        cout << "\nTransaction found:\n";
+
+        displayTransaction(
+            transactions[searchResult]);
+    }
+    else
+    {
+        cout << "Transaction not found.\n";
+    }
+
+    // -------------------------------------------------
+    // STEP 5: Sort by Fraud Risk Score
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 4: SORT TRANSACTIONS BY RISK SCORE\n";
+
+    Transaction sortedTransactions[6];
+
+    for (int i = 0; i < transactionCount; i++)
+    {
+        sortedTransactions[i] =
+            transactions[i];
+    }
+
+    bubbleSortByRisk(
+        sortedTransactions,
+        transactionCount);
+
+    cout << "\nTransactions in descending risk order:\n";
+
+    for (int i = 0; i < transactionCount; i++)
+    {
+        cout << "T"
+             << sortedTransactions[i].id
+             << " | Amount: $"
+             << fixed << setprecision(2)
+             << sortedTransactions[i].amount
+             << " | Risk Score: "
+             << sortedTransactions[i].riskScore
+             << "\n";
+    }
+
+    // -------------------------------------------------
+    // STEP 6: Fraud Analyst Review -> Stack
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 5: FRAUD ANALYST REVIEW\n";
+
+    ReviewStack reviewStack;
+
+    // Analyst reviews flagged transactions
+    for (int i = 0; i < transactionCount; i++)
+    {
+        if (transactions[i].riskScore >= 70)
+        {
+            cout << "Analyst reviewed T"
+                 << transactions[i].id
+                 << "\n";
+
+            reviewStack.push(transactions[i]);
+        }
+    }
+
+    reviewStack.display();
+
+    // -------------------------------------------------
+    // STEP 7: UNDO
+    // -------------------------------------------------
+
+    cout << "\n\nSTEP 6: ANALYST UNDO\n";
+
+    Transaction undoneTransaction;
+
+    if (reviewStack.pop(undoneTransaction))
+    {
+        cout << "UNDO performed for latest review:\n";
+
+        displayTransaction(undoneTransaction);
+    }
+    else
+    {
+        cout << "No review operation to undo.\n";
+    }
+
+    reviewStack.display();
+
+    cout << "\n====================================================\n";
+    cout << " TASK 3 COMPLETED SUCCESSFULLY\n";
+    cout << "====================================================\n";
+
+    return 0;
+}
