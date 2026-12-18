@@ -1,0 +1,62 @@
+#include <iostream>
+#include <unordered_map>
+
+42
+
+#include <string>
+using namespace std;
+struct Book {
+int bookID;
+string title;
+string author;
+bool isIssued;
+};
+class LibraryCatalog {
+private:
+unordered_map<int, Book> catalog;
+public:
+void addBook(int id, string title, string author) {
+catalog[id] = {id, title, author, false};
+cout << "Book added to catalog: " << title << endl;
+}
+void searchBook(int id) {
+auto it = catalog.find(id);
+if (it != catalog.end()) {
+cout << "Found: " << it->second.title << " by " << it->second.author
+<< " [" << (it->second.isIssued ? "Issued" : "Available") << "]\n";
+} else {
+cout << "Book ID " << id << " not found.\n";
+}
+}
+void issueBook(int id) {
+if (catalog.count(id)) {
+if (!catalog[id].isIssued) {
+catalog[id].isIssued = true;
+cout << "Book ID " << id << " issued successfully.\n";
+} else {
+cout << "Book ID " << id << " is currently unavailable.\n";
+}
+} else {
+cout << "Book ID not found.\n";
+
+}
+}
+void returnBook(int id) {
+if (catalog.count(id) && catalog[id].isIssued) {
+catalog[id].isIssued = false;
+cout << "Book ID " << id << " returned successfully.\n";
+} else {
+cout << "Invalid operation.\n";
+}
+}
+};
+int main() {
+LibraryCatalog lib;
+lib.addBook(101, "Data Structures in C++", "Weiss");
+lib.addBook(102, "Introduction to Algorithms", "Cormen");
+lib.searchBook(101);
+lib.issueBook(101);
+lib.searchBook(101);
+lib.returnBook(101);
+return 0;
+}
